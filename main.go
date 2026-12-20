@@ -33,6 +33,7 @@ func resolveLinks(base *url.URL, href string) (string, error) {
 		return "", err
 	}
 	absurl := base.ResolveReference(rel)
+	absurl.Fragment = ""
 	return absurl.String(), nil
 }
 func main() {
@@ -55,13 +56,8 @@ func main() {
 		return
 	}
 	links := findLinks(node)
-	base, err := url.Parse(baseURL)
-	if err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		return
-	}
 	for _, val := range links {
-		absurl, err := resolveLinks(base, val)
+		absurl, err := resolveLinks(res.Request.URL, val)
 		if err != nil {
 			fmt.Fprintln(os.Stderr, err)
 			continue
