@@ -3,13 +3,14 @@ package main
 import (
 	"fmt"
 	"net/http"
+	"net/url"
 	"os"
 	"time"
 
 	"golang.org/x/net/html"
 )
 
-const hardcodedurl = "https://go.dev" //imma change this later
+const baseURL = "https://go.dev" //imma change this later
 
 func findLinks(n *html.Node) []string {
 	var vals []string
@@ -26,12 +27,19 @@ func findLinks(n *html.Node) []string {
 	}
 	return vals
 }
-
+func resolveLinks(base *url.URL, href string) (string, error) {
+	rel, err := url.Parse(href)
+	if err != nil {
+		return "", err
+	}
+	absurl := base.ResolveReference(rel)
+	return absurl.String(), nil
+}
 func main() {
 	client := &http.Client{
 		Timeout: 10 * time.Second,
 	}
-	res, err := client.Get(hardcodedurl)
+	res, err := client.Get(baseURL)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		return
@@ -47,7 +55,17 @@ func main() {
 		return
 	}
 	links := findLinks(node)
+	base, err := url.Parse(baseURL)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return
+	}
 	for _, val := range links {
-		fmt.Println(val)
+		absurl, err := resolveLinks(base, val)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			continue
+		}
+		fmt.Println(absurl)
 	}
 }
